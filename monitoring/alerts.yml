@@ -1,0 +1,58 @@
+# Règles issues des ADR-0014 (SLO) et ADR-0017 (dérive). Les seuils sont des hypothèses : pas de SLA contractuel.
+groups:
+  - name: slo-api
+    rules:
+      - alert: ApiHighErrorRatio
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.01
+        for: 10m
+        labels: {severity: page}
+        annotations:
+          summary: "Plus de 1 % de réponses 5xx pendant 10 minutes"
+      - alert: ApiLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.2
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Latence p95 au-dessus de 200 ms pendant 10 minutes"
+      - alert: ApiDown
+        expr: up{job="express-delivery-api"} == 0
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "L'API ne répond plus au scrape Prometheus"
+
+  - name: model-drift
+    rules:
+      - alert: ModelDriftDetected
+        expr: max by (model_version) (model_drift_psi) > 0.25
+        for: 1h
+        labels: {severity: ticket}
+        annotations:
+          summary: "PSI > 0,25 sur au moins une variable : envisager un réentraînement (décision humaine, ADR-0013)"
+      - alert: ModelDriftWatch
+        expr: max by (model_version) (model_drift_psi) > 0.10
+        for: 24h
+        labels: {severity: info}
+        annotations:
+          summary: "PSI > 0,10 depuis 24 h : à surveiller"
+      - alert: PredictionRateDrift
+        expr: |
+          abs(
+            sum(increase(predictions_total{decision="oui"}[24h])) / sum(increase(predictions_total[24h]))
+            - on() group_left() max(model_reference_positive_rate)
+          ) > 0.10
+        for: 6h
+        labels: {severity: ticket}
+        annotations:
+          summary: "Le taux de « oui » prédit s'écarte de plus de 10 points de celui de l'entraînement"
+      - alert: OrdersRejectedRatioHigh
+        expr: max(orders_rejected_ratio) > 0.05
+        for: 1h
+        labels: {severity: ticket}
+        annotations:
+          summary: "Plus de 5 % des commandes de l'ERP sont écartées à la traduction : contrat de données rompu ?"
+      - alert: DriftMonitorStale
+        expr: time() - max(model_drift_last_run_timestamp_seconds) > 172800
+        labels: {severity: ticket}
+        annotations:
+          summary: "Aucune analyse de dérive réussie depuis 48 h"

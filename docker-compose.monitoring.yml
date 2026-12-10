@@ -1,0 +1,79 @@
+# Pile d'observabilité locale (ADR-0014 à ADR-0016) : se superpose à docker-compose.yml.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build -d
+#   Grafana    http://127.0.0.1:3000   (compte admin, mot de passe : GRAFANA_ADMIN_PASSWORD, défaut « admin » : poste local seulement)
+#   Prometheus http://127.0.0.1:9090
+#
+# L'image de l'API doit contenir l'extra `monitoring` (voir docs/adr/ADR-0014) ; sans lui, l'API
+# démarre quand même, sans métriques ni traces (repli sur des objets nuls, journalisé).
+# Aucun port de la pile n'est publié hors de la boucle locale, /metrics n'est jamais exposé à l'extérieur.
+# Fichier de configuration jamais lancé dans l'environnement de développement de ce projet (pas de Docker) : à valider.
+
+services:
+  api:
+    environment:
+      LOG_FORMAT: json
+      METRICS_ENABLED: "true"
+      METRICS_HOST: 0.0.0.0            # joignable par Prometheus sur le réseau interne uniquement
+      METRICS_PORT: "9100"
+      TRACING_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_TRACES_SAMPLER: parentbased_traceidratio
+      OTEL_TRACES_SAMPLER_ARG: ${TRACE_SAMPLING_RATIO:-1.0}   # 0.1 en production (ADR-0015)
+    depends_on: [alloy]
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: -config.file=/etc/tempo/tempo.yml
+    volumes:
+      - ./monitoring/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command: run /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/alloy.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # découverte des conteneurs pour lire leurs journaux
+    depends_on: [loki, tempo]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus, loki, tempo]
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  loki-data:
+  tempo-data:
+  grafana-data:

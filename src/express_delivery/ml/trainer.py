@@ -16,8 +16,10 @@ from sklearn.pipeline import Pipeline
 
 from express_delivery.abstractions.experiment_tracker import ExperimentTracker, TrainingRun
 from express_delivery.domain.features import FEATURE_COLUMNS
+from express_delivery.domain.reference_profile import ReferenceProfile
 from express_delivery.ml.evaluator import ModelEvaluator
 from express_delivery.ml.pipeline_factory import PipelineFactory
+from express_delivery.ml.profile_builder import ReferenceProfileBuilder
 from express_delivery.ml.splitter import TrainTestSplitter
 
 logger = logging.getLogger(__name__)
@@ -30,6 +32,7 @@ class TrainingResult:
     pipeline: Pipeline
     metrics: dict[str, float]
     run_id: str | None = None  # identifiant du run de suivi (MLflow), None si non suivi
+    reference_profile: ReferenceProfile | None = None  # distribution du jeu d'entraînement (ADR-0017)
 
 
 class ModelTrainer:
@@ -39,11 +42,13 @@ class ModelTrainer:
         splitter: TrainTestSplitter,
         evaluator: ModelEvaluator,
         tracker: ExperimentTracker,
+        profile_builder: ReferenceProfileBuilder | None = None,
     ) -> None:
         self._pipeline_factory = pipeline_factory
         self._splitter = splitter
         self._evaluator = evaluator
         self._tracker = tracker
+        self._profile_builder = profile_builder or ReferenceProfileBuilder()
 
     def train(
         self,
@@ -73,4 +78,5 @@ class ModelTrainer:
             tags=dict(tags or {}),
         ))
         logger.info("Entraînement terminé en %.2f s (run=%s)", time.perf_counter() - started, run_id)
-        return TrainingResult(pipeline=pipeline, metrics=metrics, run_id=run_id)
+        profile = self._profile_builder.build(split.X_train, split.y_train)
+        return TrainingResult(pipeline=pipeline, metrics=metrics, run_id=run_id, reference_profile=profile)
