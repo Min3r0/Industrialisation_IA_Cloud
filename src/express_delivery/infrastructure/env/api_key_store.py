@@ -17,6 +17,7 @@ _FIELDS = 4
 
 
 def parse_api_keys(raw: str) -> list[ApiKey]:
+    """Lit API_KEYS : entrées `id:empreinte:rôle:AAAA-MM-JJ` séparées par des points-virgules."""
     keys = []
     for entry in filter(None, (part.strip() for part in raw.split(";"))):
         fields = entry.split(":")
@@ -33,6 +34,8 @@ def format_api_key_entry(key: ApiKey) -> str:
 
 
 class EnvApiKeyStore(ApiKeyStore):
+    """Clés d'API lues dans une variable d'environnement (référence Key Vault en prod, ADR-0006)."""
+
     def __init__(self, raw: str) -> None:
         self._by_hash = {key.key_hash: key for key in parse_api_keys(raw)}
 

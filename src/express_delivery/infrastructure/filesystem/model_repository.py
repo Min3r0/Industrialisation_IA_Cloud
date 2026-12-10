@@ -43,6 +43,8 @@ def _sha256(path: Path) -> str:
 
 
 class FileModelRepository(ModelRepository):
+    """Versions immuables dans `<models_dir>/<X.Y.Z>/`, contrôlées par empreinte SHA-256 (ADR-0002)."""
+
     def __init__(self, models_dir: Path) -> None:
         self._models_dir = models_dir
 

@@ -15,6 +15,7 @@ _AUTO_SCHEMA = "#/components/schemas/HTTPValidationError"
 
 
 def install_contract_openapi(app: FastAPI) -> None:
+    """Remplace la génération du schéma OpenAPI par une version alignée sur openapi.yml."""
     def contract_openapi() -> dict[str, Any]:
         if app.openapi_schema:
             return app.openapi_schema

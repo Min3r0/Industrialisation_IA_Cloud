@@ -11,6 +11,7 @@ class ModelEvaluator:
     """Seule responsabilité : calculer les métriques de classification binaire."""
 
     def evaluate(self, estimator: Any, X_test: pd.DataFrame, y_test: pd.Series) -> dict[str, float]:
+        """Métriques de classification sur le jeu de test (accuracy, précision, rappel, F1, ROC AUC)."""
         y_pred = estimator.predict(X_test)
         y_proba = estimator.predict_proba(X_test)[:, 1]
         metrics = {

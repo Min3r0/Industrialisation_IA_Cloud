@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 
 
 class RateLimiter(ABC):
+    """Port de limitation du débit par client (ADR-0005)."""
+
     @abstractmethod
     def retry_after(self, identity: str) -> int:
         """Enregistre une requête de `identity`.

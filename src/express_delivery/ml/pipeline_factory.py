@@ -30,6 +30,7 @@ class PipelineFactory:
         }
 
     def build(self) -> Pipeline:
+        """Pipeline neuf : prétraitement (numérique, catégoriel) puis régression logistique."""
         numeric = Pipeline([
             ("imputer", SimpleImputer(strategy="median")),
             ("scaler", StandardScaler()),

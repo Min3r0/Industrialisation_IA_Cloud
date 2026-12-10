@@ -24,6 +24,8 @@ class TrainingRun:
 
 
 class ExperimentTracker(ABC):
+    """Port de suivi des entraînements (MLflow ou suivi nul : ADR-0007)."""
+
     @abstractmethod
     def log_run(self, run: TrainingRun) -> str | None:
         """Enregistre un run. Retourne son identifiant, ou None si rien n'est suivi."""

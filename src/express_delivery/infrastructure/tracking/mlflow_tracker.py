@@ -17,6 +17,8 @@ _SKOPS_TRUSTED_TYPES = ["numpy.dtype"]
 
 
 class MlflowExperimentTracker(ExperimentTracker):
+    """Enregistre paramètres, métriques et modèle de chaque entraînement dans MLflow (ADR-0007)."""
+
     def __init__(self, tracking_uri: str, experiment_name: str) -> None:
         # Import paresseux voulu : MLflow n'est pas installé dans l'image de l'API (ADR-0007)
         import mlflow  # pylint: disable=import-outside-toplevel

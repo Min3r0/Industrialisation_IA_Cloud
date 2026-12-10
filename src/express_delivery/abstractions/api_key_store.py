@@ -12,6 +12,8 @@ from express_delivery.domain.security import ApiKey
 
 
 class ApiKeyStore(ABC):
+    """Port de lecture des clés d'API, recherchées par empreinte SHA-256 (ADR-0006)."""
+
     @abstractmethod
     def find_by_hash(self, key_hash: str) -> ApiKey | None:
         """Retourne la clé correspondant à l'empreinte, ou None si elle est inconnue."""

@@ -29,6 +29,8 @@ _INPUT_EXAMPLE_ROWS = 5
 
 @dataclass(frozen=True)
 class TrainingResult:
+    """Ce que produit un entraînement : pipeline ajusté, métriques, run et profil de référence."""
+
     pipeline: Pipeline
     metrics: dict[str, float]
     run_id: str | None = None  # identifiant du run de suivi (MLflow), None si non suivi
@@ -36,6 +38,8 @@ class TrainingResult:
 
 
 class ModelTrainer:
+    """Orchestre découpage, ajustement, évaluation et suivi ; chaque étape est injectée."""
+
     def __init__(
         self,
         pipeline_factory: PipelineFactory,
@@ -56,6 +60,7 @@ class ModelTrainer:
         run_name: str = "logistic-regression",
         tags: Mapping[str, str] | None = None,
     ) -> TrainingResult:
+        """Entraîne et évalue sur `data`, enregistre le run, renvoie le résultat."""
         started = time.perf_counter()
         split = self._splitter.split(data)
         logger.info("Split : %d lignes d'entraînement, %d de test", len(split.X_train), len(split.X_test))

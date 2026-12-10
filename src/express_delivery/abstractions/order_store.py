@@ -11,6 +11,8 @@ from express_delivery.domain.models import Order
 
 
 class OrderStore(ABC):
+    """Port de persistance des commandes collectées par l'API."""
+
     @abstractmethod
     def save(self, order: Order) -> None:
         """Persiste une commande. Ré-enregistrer un order_id existant le remplace."""

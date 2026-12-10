@@ -15,11 +15,15 @@ class ModelNotFoundError(Exception):
 
 @dataclass(frozen=True)
 class LoadedModel:
+    """Modèle chargé : l'estimateur et le manifeste qui le décrit."""
+
     estimator: Any  # objet exposant predict_proba (pipeline scikit-learn)
     metadata: ModelMetadata
 
 
 class ModelRepository(ABC):
+    """Port de publication et de chargement des versions du modèle (ADR-0002)."""
+
     @abstractmethod
     def exists(self, version: str) -> bool:
         """Indique si la version est déjà publiée (vérifié avant d'entraîner)."""

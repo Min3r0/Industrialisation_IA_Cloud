@@ -12,6 +12,7 @@ from pathlib import Path
 
 from express_delivery.abstractions.order_store import OrderStore
 from express_delivery.domain.models import Order, OrderStatus
+from express_delivery.infrastructure.sqlite.database import SqliteDatabase
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS orders (
@@ -24,18 +25,13 @@ CREATE TABLE IF NOT EXISTS orders (
 
 
 class SqliteOrderStore(OrderStore):
-    def __init__(self, database_path: Path) -> None:
-        self._database_path = database_path
-        self._database_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
-            connection.execute("PRAGMA journal_mode=WAL;")
-            connection.executescript(_SCHEMA)
+    """Commandes dans la table `orders` d'une base SQLite locale (ADR-0001)."""
 
-    def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(self._database_path, timeout=5.0)
+    def __init__(self, database_path: Path) -> None:
+        self._database = SqliteDatabase(database_path, _SCHEMA)
 
     def save(self, order: Order) -> None:
-        with self._connect() as connection:
+        with self._database.connect() as connection:
             connection.execute(
                 "INSERT OR REPLACE INTO orders (order_id, features, status, created_at) "
                 "VALUES (?, ?, ?, ?)",
@@ -48,7 +44,7 @@ class SqliteOrderStore(OrderStore):
             )
 
     def get(self, order_id: str) -> Order | None:
-        with self._connect() as connection:
+        with self._database.connect() as connection:
             row = connection.execute(
                 "SELECT order_id, features, status, created_at FROM orders WHERE order_id = ?",
                 (order_id,),
@@ -64,7 +60,7 @@ class SqliteOrderStore(OrderStore):
 
     def is_reachable(self) -> bool:
         try:
-            with self._connect() as connection:
+            with self._database.connect() as connection:
                 connection.execute("SELECT 1").fetchone()
             return True
         except sqlite3.Error:

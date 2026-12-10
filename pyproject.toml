@@ -50,7 +50,7 @@ markers = [
 jobs = 0                      # un processus par cœur
 init-hook = "import sys; sys.path[:0] = ['src', '.']"
 # Seuil de qualité : la CI échoue sous cette note (sur 10). À relever au fil des corrections.
-fail-under = 9.0
+fail-under = 9.5
 # Indépendamment de la note, toute erreur (E), alerte (W) ou erreur fatale (F) fait échouer la CI.
 fail-on = ["E", "W", "F"]
 
@@ -62,8 +62,14 @@ max-line-length = 120
 good-names-rgxs = ["^X(_[a-z]+)?$"]
 
 [tool.pylint.design]
-# Settings (config.py) regroupe toute la configuration de l'application : 12 champs assumés
-max-attributes = 12
+# Injection par constructeur : un collaborateur par paramètre. Au-delà de 5, les paramètres
+# optionnels (politique, horloge, traceur…) sont nommés obligatoirement (après `*`) ;
+# la limite des positionnels reste celle de pylint (5).
+max-args = 7
+max-positional-arguments = 5
+# Objets de valeur qui reflètent un schéma du contrat (ModelCard, Prediction) ou un manifeste :
+# leurs champs sont imposés par openapi.yml, pas un signe de classe à plusieurs responsabilités.
+max-attributes = 10
 
 [tool.pylint."messages control"]
 disable = [

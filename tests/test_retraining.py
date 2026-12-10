@@ -161,7 +161,8 @@ def test_retraining_emits_spans_in_order():
     published = []
     pipeline = RetrainingPipeline(
         InMemoryOrderRepository(recent_records(600)), lambda records, version: published.append(version),
-        lambda version: False, RetrainingPolicy(min_recent_orders=500), Clock(today=lambda: TODAY), tracer=tracer,
+        lambda version: False, RetrainingPolicy(min_recent_orders=500),
+        clock=Clock(today=lambda: TODAY), tracer=tracer,
     )
     assert pipeline.run("erp-test").status == STATUS_PUBLISHED
     assert tracer.names == ["retraining.run", "retraining.read_orders", "retraining.publish"]

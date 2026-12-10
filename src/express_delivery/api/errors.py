@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 
 class ApiError(Exception):
+    """Erreur métier traduite en réponse HTTP au format `Error` du contrat."""
+
     def __init__(self, status_code: int, error: str, message: str,
                  headers: dict[str, str] | None = None) -> None:
         super().__init__(message)
@@ -28,6 +30,7 @@ def _respond(status_code: int, body: Error, headers: dict[str, str] | None = Non
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    """Toutes les erreurs (métier, validation, inattendues) sortent au format `Error` du contrat."""
     @app.exception_handler(ApiError)
     async def handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
         return _respond(exc.status_code, Error(error=exc.error, message=exc.message), exc.headers)

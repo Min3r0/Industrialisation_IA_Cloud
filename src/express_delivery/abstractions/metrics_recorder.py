@@ -9,6 +9,8 @@ from abc import ABC, abstractmethod
 
 
 class MetricsRecorder(ABC):
+    """Port d'enregistrement des métriques de l'API et du modèle (ADR-0014)."""
+
     @abstractmethod
     def record_request(self, method: str, route: str, status: int, seconds: float) -> None:
         """Une requête HTTP terminée. `route` est le modèle de route, jamais le chemin réel."""

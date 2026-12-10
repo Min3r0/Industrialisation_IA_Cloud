@@ -22,11 +22,14 @@ def _today_utc() -> date:
 
 
 class AuthService:
+    """Cas d'usage « authentifier et autoriser » une requête par clé d'API (ADR-0006)."""
+
     def __init__(self, store: ApiKeyStore, today: Callable[[], date] = _today_utc) -> None:
         self._store = store
         self._today = today
 
     def authenticate(self, raw_key: str | None) -> ApiKey:
+        """Clé valide et non expirée ; sinon AuthenticationError (401)."""
         if not raw_key:
             raise AuthenticationError("Clé d'API manquante (en-tête X-API-Key).")
         key_hash = hash_api_key(raw_key)
@@ -40,5 +43,6 @@ class AuthService:
 
     @staticmethod
     def authorize(key: ApiKey, required: Role) -> None:
+        """Lève AuthorizationError si le rôle de la clé est insuffisant."""
         if not key.grants(required):
             raise AuthorizationError(f"Rôle « {required.name.lower()} » requis.")

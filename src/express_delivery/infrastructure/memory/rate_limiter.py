@@ -15,6 +15,8 @@ from express_delivery.abstractions.rate_limiter import RateLimiter
 
 
 class SlidingWindowRateLimiter(RateLimiter):
+    """Au plus `max_requests` requêtes par client sur une fenêtre glissante."""
+
     def __init__(self, max_requests: int, window_seconds: float = 60.0,
                  clock: Callable[[], float] = time.monotonic) -> None:
         if max_requests < 1:

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from express_delivery.abstractions.drift_reporter import DriftReporter
 from express_delivery.abstractions.order_repository import OrderSourceError
-from express_delivery.config import MongoSettings, Settings
+from express_delivery.config import MongoSettings, ObservabilitySettings, Settings, TrainingSettings
 from express_delivery.domain.order_translation import ErpOrderTranslator
 from express_delivery.infrastructure.filesystem.model_repository import FileModelRepository
 from express_delivery.infrastructure.mongo.connection import open_mongo_order_repository
@@ -29,13 +29,14 @@ from express_delivery.infrastructure.monitoring.drift_reporters import (
     MlflowDriftReporter,
     PrometheusDriftReporter,
 )
-from express_delivery.ml.drift_monitor import DriftMonitor
+from express_delivery.ml.drift_monitor import DriftMonitor, DriftPolicy
 from express_delivery.infrastructure.monitoring.json_logging import configure_logging
 
 logger = logging.getLogger("monitor_model")
 
 
-def build_reporters(settings: Settings, args: argparse.Namespace) -> list[DriftReporter]:
+def build_reporters(settings: TrainingSettings, args: argparse.Namespace) -> list[DriftReporter]:
+    """Journal toujours ; MLflow avec --tracking ; jauges Prometheus avec --metrics-port."""
     reporters: list[DriftReporter] = [LogDriftReporter()]
     if args.tracking:
         reporters.append(MlflowDriftReporter(settings.mlflow_tracking_uri))
@@ -51,6 +52,7 @@ def build_reporters(settings: Settings, args: argparse.Namespace) -> list[DriftR
 
 
 def run_once(monitor: DriftMonitor, version: str) -> int:
+    """Une analyse de dérive. Retourne le code de sortie du processus."""
     try:
         report = monitor.run(version)
     except (ValueError, OrderSourceError) as error:
@@ -62,6 +64,7 @@ def run_once(monitor: DriftMonitor, version: str) -> int:
 
 
 def main() -> int:
+    """Point d'entrée : une analyse, ou une boucle planifiée si --every-hours est donné."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models-dir", type=Path, default=Path("artifacts/models"))
     parser.add_argument("--window-days", type=int, default=7)
@@ -71,22 +74,22 @@ def main() -> int:
     parser.add_argument("--metrics-host", default="127.0.0.1")
     parser.add_argument("--every-hours", type=float, help="répète l'analyse toutes les N heures")
     args = parser.parse_args()
-    configure_logging(Settings.from_env())
+    configure_logging(ObservabilitySettings.from_env())
     if args.every_hours is not None and args.every_hours <= 0:
         logger.error("--every-hours doit être strictement positif.")
         return 1
 
     try:
-        settings = Settings.from_env()
+        model_version = Settings.from_env().model_version
         models = FileModelRepository(args.models_dir)
-        reporters = build_reporters(settings, args)
+        reporters = build_reporters(TrainingSettings.from_env(), args)
         with open_mongo_order_repository(MongoSettings.from_env()) as repository:
             monitor = DriftMonitor(
                 repository, models.load_reference_profile, ErpOrderTranslator(), reporters,
-                window_days=args.window_days, min_orders=args.min_orders,
+                policy=DriftPolicy(window_days=args.window_days, min_orders=args.min_orders),
             )
             while True:
-                code = run_once(monitor, settings.model_version)
+                code = run_once(monitor, model_version)
                 if args.every_hours is None:
                     return code
                 time.sleep(args.every_hours * 3600)

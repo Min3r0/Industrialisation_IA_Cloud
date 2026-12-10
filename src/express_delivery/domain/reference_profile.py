@@ -26,20 +26,25 @@ class FeatureReference:
     edges: tuple[float, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
+        """Forme JSON publiée avec le modèle."""
         return {"name": self.name, "kind": self.kind, "shares": dict(self.shares), "edges": list(self.edges)}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "FeatureReference":
+        """Relit la forme JSON produite par `to_dict`."""
         return cls(data["name"], data["kind"], dict(data["shares"]), tuple(data.get("edges", ())))
 
 
 @dataclass(frozen=True)
 class ReferenceProfile:
+    """Distribution du jeu d'entraînement, publiée avec le modèle (ADR-0017)."""
+
     rows: int
     positive_rate: float  # part de « oui » de l'étiquette d'entraînement
     features: Mapping[str, FeatureReference] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        """Forme JSON publiée dans `reference_profile.json`."""
         return {
             "rows": self.rows,
             "positive_rate": self.positive_rate,
@@ -48,6 +53,7 @@ class ReferenceProfile:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ReferenceProfile":
+        """Relit la forme JSON produite par `to_dict`."""
         return cls(
             rows=int(data["rows"]),
             positive_rate=float(data["positive_rate"]),
