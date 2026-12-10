@@ -122,6 +122,17 @@ MONGO_URI=mongodb://localhost:27017 python scripts/retrain.py --every-hours 24  
 
 Le réentraînement est sauté si la fenêtre de 30 jours contient moins de 500 commandes valides, et il n'est pas refait si la version du jour existe déjà. Les métriques d'un modèle entraîné sur l'ERP mesurent la fidélité à la règle, pas la performance réelle en livraison (limites : [ADR-0012](docs/adr/ADR-0012-cible-express-regle-metier-erp.md)).
 
+## Monitoring (ADR-0014 à ADR-0017)
+
+```bash
+pip install -e ".[monitoring]"
+METRICS_ENABLED=true TRACING_ENABLED=true LOG_FORMAT=json uvicorn express_delivery.main:app   # /metrics sur 127.0.0.1:9100
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build -d             # Prometheus, Grafana, Loki, Tempo, Alloy (non éprouvé)
+MONGO_URI=mongodb://localhost:27017 python scripts/monitor_model.py --metrics-port 9101          # dérive PSI/KS du modèle servi
+```
+
+Variables : `LOG_LEVEL`, `LOG_FORMAT`, `METRICS_ENABLED`, `METRICS_HOST`, `METRICS_PORT`, `TRACING_ENABLED`.
+
 ## Clés d'API (ADR-0006)
 
 En dev l'authentification est désactivée. Pour la tester localement, en trois étapes.
@@ -239,6 +250,12 @@ Détails et correspondance cellule du notebook → module : [`docs/architecture.
 | [0011](docs/adr/ADR-0011-source-donnees-postgresql-mongodb.md) | Source des données de commandes : MongoDB (base analytique) |
 | [0012](docs/adr/ADR-0012-cible-express-regle-metier-erp.md) | Étiquette d'entraînement : règle métier dérivée des données de l'ERP |
 | [0013](docs/adr/ADR-0013-orchestration-reentrainement.md) | Orchestration du réentraînement périodique |
+| [0014](docs/adr/ADR-0014-monitoring-metriques-prometheus-grafana.md) | Monitoring : métriques (Prometheus + Grafana, SLI/SLO) |
+| [0015](docs/adr/ADR-0015-monitoring-traces-opentelemetry-tempo.md) | Monitoring : traces (OpenTelemetry + Tempo) |
+| [0016](docs/adr/ADR-0016-monitoring-logs-json-loki.md) | Monitoring : logs (JSON + Loki) |
+| [0017](docs/adr/ADR-0017-monitoring-performance-ml-derive.md) | Monitoring : performance du ML (dérive PSI/KS) |
+| [0018](docs/adr/ADR-0018-estimation-des-couts.md) | Estimation des coûts de la mise en production (Proposé) |
+| [0019](docs/adr/ADR-0019-donnees-personnelles-architecture.md) | Données personnelles et prise en compte dans l'architecture (Proposé) |
 
 ## Contribuer
 

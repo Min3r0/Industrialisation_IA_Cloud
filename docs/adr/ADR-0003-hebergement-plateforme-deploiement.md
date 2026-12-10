@@ -50,7 +50,7 @@ Services Azure retenus :
 | Secrets (empreintes des clés d'API, chaîne de connexion) | **Azure Key Vault** | Référencés par Container Apps, jamais dans Git ([ADR-0006](ADR-0006-securite-acces-donnee.md)) |
 | Commandes clients en prod | **Azure Database for PostgreSQL – Flexible Server** | Remplace SQLite hors dev (voir conséquences) |
 | Artefacts du modèle | **Azure Files** monté en lecture seule sur `MODELS_DIR` | Même arborescence que l'ADR-0002 : aucun changement de code |
-| Logs et métriques | **Log Analytics** (+ Application Insights en séance 7) | Logs de la console du conteneur |
+| Logs et métriques | **Log Analytics** (+ Application Insights en séance 7) | Logs de la console du conteneur. **Mis à jour le 08/12/2026** : Application Insights n'est pas retenu ; Log Analytics reste un filet de sécurité à rétention courte ; l'analyse se fait avec Prometheus, Tempo et Loki ([ADR-0014](ADR-0014-monitoring-metriques-prometheus-grafana.md), [0015](ADR-0015-monitoring-traces-opentelemetry-tempo.md), [0016](ADR-0016-monitoring-logs-json-loki.md)) |
 | Identités | **Identité managée** de l'application | Accès à ACR, Key Vault, PostgreSQL sans secret stocké |
 
 Trois environnements séparés (un *resource group* et un environnement Container Apps chacun) : `dev` (poste local), `test` et `prod` (Azure), configurés uniquement par variables d'environnement (`APP_ENV`, `MODEL_VERSION`, `DATABASE_PATH`/connexion, `AUTH_ENABLED`, `API_KEYS`…).
@@ -63,6 +63,9 @@ Pourquoi : c'est l'option qui donne **Blue/Green, sondes, mise à l'échelle, TL
 - Le code ne connaît pas Azure : tout passe par les abstractions existantes et les variables d'environnement. Seul le *composition root* (`api/app.py`) choisira l'implémentation.
 - L'image Docker (séance 3) devient le livrable de déploiement ; elle ne doit contenir **ni secret ni modèle** (le modèle vient d'Azure Files).
 - Coût récurrent (API Management, PostgreSQL, Log Analytics) à surveiller ; `test` peut descendre à zéro réplique en dehors des heures de travail.
+
+> [!note] Mise à jour séance 8 (10/12/2026)
+> Coûts chiffrés dans l'[ADR-0018](ADR-0018-estimation-des-couts.md) : le choix d'Azure est conservé ; API Management est le premier poste de la facture. Les données personnelles (hébergement UE, conservation, accès) sont traitées dans l'[ADR-0019](ADR-0019-donnees-personnelles-architecture.md).
 - Dépendance à Azure acceptée ; l'infrastructure devra être décrite en code (Bicep ou Terraform) pour être reproductible — à traiter avec la CI/CD.
 
 Related: [ADR-0004 — Blue / Green](ADR-0004-strategie-deploiement-blue-green.md) · [ADR-0005 — Entrées/sorties](ADR-0005-securite-entrees-sorties.md) · [ADR-0006 — Accès à la donnée](ADR-0006-securite-acces-donnee.md) · [ADR-0001](ADR-0001-stockage-commandes-clients.md) · [ADR-0002](ADR-0002-stockage-artefacts-modele.md) · [Architecture](../architecture.md)

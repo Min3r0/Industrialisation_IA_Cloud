@@ -150,6 +150,34 @@ flowchart LR
     ACR[(Container Registry privé)] --> BLUE & GREEN
 ```
 
+## Observabilité (séance 7 : code implémenté et testé, pile Docker non lancée)
+
+Trois signaux, une interface (Grafana), une instrumentation neutre vis-à-vis du fournisseur. Chaque brique passe par un port, comme l'`ExperimentTracker` ([ADR-0007](adr/ADR-0007-suivi-experiences-mlflow.md)) : le code métier ne connaît ni Prometheus, ni OpenTelemetry, ni Loki.
+
+```mermaid
+flowchart LR
+    API[API FastAPI] -->|/metrics, port interne| PROM[(Prometheus<br/>ADR-0014)]
+    API -->|OTLP| ALLOY[Grafana Alloy]
+    API -->|stdout JSON| ALLOY
+    ALLOY --> TEMPO[(Tempo<br/>ADR-0015)]
+    ALLOY --> LOKI[(Loki<br/>ADR-0016)]
+    MON[scripts/monitor_model.py<br/>ADR-0017] -->|jauges de dérive| PROM
+    MON -->|runs| MLF[(MLflow)]
+    PROM & TEMPO & LOKI --> GRAF[Grafana]
+```
+
+| Signal | Solution | ADR |
+|---|---|---|
+| Métriques (SLI/SLO, rollback) | Prometheus + Grafana | [0014](adr/ADR-0014-monitoring-metriques-prometheus-grafana.md) |
+| Traces | OpenTelemetry + Grafana Tempo | [0015](adr/ADR-0015-monitoring-traces-opentelemetry-tempo.md) |
+| Logs | JSON structuré + Grafana Loki | [0016](adr/ADR-0016-monitoring-logs-json-loki.md) |
+| Performance du ML | Dérive PSI/KS, Prometheus, MLflow | [0017](adr/ADR-0017-monitoring-performance-ml-derive.md) |
+
+## Coûts et données personnelles (séance 8)
+
+- **Coûts** ([ADR-0018](adr/ADR-0018-estimation-des-couts.md)) : Azure conservé ; budget de référence ≈ 147 $ par mois en production à 10 requêtes par seconde ; API Management est le premier poste ; pile de monitoring déportée sur un VPS (proposition).
+- **Données personnelles** ([ADR-0019](adr/ADR-0019-donnees-personnelles-architecture.md)) : aucune donnée directe ; `order_id` (pseudonyme) et adresse IP sont les deux points sensibles ; ils ne sortent jamais du périmètre d'ingestion ; cloisonnement des commandes par `key_id`, conservation de 12 mois (à implémenter).
+
 ## Lancer l'application
 
 ```bash

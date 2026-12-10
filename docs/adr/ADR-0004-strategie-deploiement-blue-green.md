@@ -65,7 +65,7 @@ Règles :
 - Deux révisions partagent la même base de commandes : les évolutions de schéma doivent être **rétro-compatibles** (ajouter une colonne, jamais en renommer/supprimer dans la même version) — renforce la nécessité de PostgreSQL en prod (ADR-0003).
 - Les compteurs de limitation de débit en mémoire sont propres à chaque révision ; la limite globale est portée par API Management ([ADR-0005](ADR-0005-securite-entrees-sorties.md)).
 - Le pipeline CI/CD (à construire) doit automatiser les étapes 1 à 4 ; tant qu'il n'existe pas, elles sont jouées à la main avec `az containerapp revision` / `az containerapp ingress traffic set`.
-- Les seuils de rollback supposent des métriques : ils seront branchés sur `/metrics` (séance 7). En attendant, observation manuelle des logs Log Analytics.
+- Les seuils de rollback supposent des métriques : ils deviennent des règles d'alerte Prometheus sur la révision *green* ([ADR-0014](ADR-0014-monitoring-metriques-prometheus-grafana.md), décidé le 08/12/2026, pas encore implémenté). En attendant, observation manuelle des logs Log Analytics.
 - Évolution possible : passer à **Shadow** pour valider un nouveau modèle sur le trafic réel quand l'historique des prédictions existera (séance 5), puis bascule Blue/Green.
 
 Related: [ADR-0003 — Hébergement](ADR-0003-hebergement-plateforme-deploiement.md) · [ADR-0002 — Artefacts du modèle](ADR-0002-stockage-artefacts-modele.md) · [Architecture](../architecture.md)

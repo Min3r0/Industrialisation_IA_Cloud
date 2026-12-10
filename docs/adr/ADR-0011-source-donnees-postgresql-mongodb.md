@@ -112,6 +112,9 @@ Négatives et actions :
 
 Ces écarts imposent une **couche de correspondance** (ERP → domaine) testée, et probablement un **nouveau modèle** (nouvelle version MLflow, [ADR-0007](ADR-0007-suivi-experiences-mlflow.md)) plutôt que la réutilisation du modèle 1.1.0.
 
+> [!warning] Mise à jour séance 8 (10/12/2026)
+> L'[ADR-0019](ADR-0019-donnees-personnelles-architecture.md) classe `order_id` comme donnée personnelle (pseudonyme) : l'authentification de MongoDB et l'utilisateur en lecture seule deviennent **bloquants** pour la mise en production.
+
 Critères de réexamen : la base de production obtient une réplique en lecture administrée, ou l'ETL MongoDB n'est plus maintenu, ou le modèle a besoin de plus de 3 ans d'historique.
 
 Related: [ADR-0001](ADR-0001-stockage-commandes-clients.md) · [ADR-0003](ADR-0003-hebergement-plateforme-deploiement.md) · [ADR-0006](ADR-0006-securite-acces-donnee.md) · [ADR-0007](ADR-0007-suivi-experiences-mlflow.md) · [Architecture](../architecture.md) · [Journal séance 4](../journal/2026-10-29-adr-source-donnees.md) · [Implémentation](../journal/2026-10-29-order-repository-mongodb.md)
