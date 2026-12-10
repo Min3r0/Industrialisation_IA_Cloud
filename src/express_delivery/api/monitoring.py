@@ -29,6 +29,8 @@ def _log_level(status: int, is_probe: bool) -> int:
 
 
 class RequestMonitoringMiddleware:
+    """Middleware ASGI : mesure chaque requête et écrit un journal d'accès unique (ADR-0014, ADR-0016)."""
+
     def __init__(self, app: ASGIApp, metrics: MetricsRecorder) -> None:
         self._app = app
         self._metrics = metrics

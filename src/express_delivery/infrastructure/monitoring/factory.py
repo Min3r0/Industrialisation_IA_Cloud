@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from express_delivery import SERVICE_NAME, __version__
 from express_delivery.abstractions.metrics_recorder import MetricsRecorder, NullMetricsRecorder
 from express_delivery.abstractions.tracing import NullTracer, Tracer
-from express_delivery.config import Settings
+from express_delivery.config import ObservabilitySettings
 
 logger = logging.getLogger(__name__)
 
@@ -25,19 +25,21 @@ def _no_instrumentation(_app: FastAPI) -> None:
 
 @dataclass(frozen=True)
 class Monitoring:
+    """Objets d'observabilité assemblés pour un processus (API ou script)."""
+
     metrics: MetricsRecorder
     tracer: Tracer
     instrument_app: Callable[[FastAPI], None] = _no_instrumentation
 
 
-def build_monitoring(settings: Settings) -> Monitoring:
+def build_monitoring(settings: ObservabilitySettings) -> Monitoring:
     """Construit les recorders ; démarre le serveur de métriques si `METRICS_ENABLED`."""
     metrics = _build_metrics(settings)
     tracer, instrument = _build_tracing(settings)
     return Monitoring(metrics, tracer, instrument)
 
 
-def _build_metrics(settings: Settings) -> MetricsRecorder:
+def _build_metrics(settings: ObservabilitySettings) -> MetricsRecorder:
     if not settings.metrics_enabled:
         return NullMetricsRecorder()
     try:
@@ -53,7 +55,7 @@ def _build_metrics(settings: Settings) -> MetricsRecorder:
         return NullMetricsRecorder()
 
 
-def _build_tracing(settings: Settings) -> tuple[Tracer, Callable[[FastAPI], None]]:
+def _build_tracing(settings: ObservabilitySettings) -> tuple[Tracer, Callable[[FastAPI], None]]:
     if not settings.tracing_enabled:
         return NullTracer(), _no_instrumentation
     try:

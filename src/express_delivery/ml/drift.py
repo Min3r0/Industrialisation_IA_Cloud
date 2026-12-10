@@ -36,6 +36,7 @@ def value_label(value: object) -> str:
 
 
 def bin_label(index: int) -> str:
+    """Nom de la tranche `index` d'une variable continue (ex. `bin3`)."""
     return f"bin{index}"
 
 
@@ -82,6 +83,7 @@ def binned_ks(expected: Mapping[str, float], observed: Mapping[str, float]) -> f
 
 
 def classify(psi: float) -> str:
+    """Niveau de dérive selon le PSI : stable < 0,10 ≤ à surveiller ≤ 0,25 < dérive."""
     if psi > PSI_DRIFT:
         return LEVEL_DRIFT
     return LEVEL_WATCH if psi >= PSI_WATCH else LEVEL_STABLE

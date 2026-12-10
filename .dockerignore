@@ -7,6 +7,8 @@
 !requirements/
 !src/
 !tests/
+# Les tests importent les composition roots (scripts/) : copiés dans le seul stage test
+!scripts/
 !openapi.yml
 
 # Jamais de cache Python ni de métadonnées de build locales

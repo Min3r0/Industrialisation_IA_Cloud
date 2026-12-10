@@ -17,6 +17,7 @@ MAX_DAYS = 90  # durée de vie maximale d'une clé (rotation obligatoire avant e
 
 
 def main() -> None:
+    """Point d'entrée : affiche la clé (une seule fois) et l'entrée API_KEYS à stocker."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--id", required=True, help="Identifiant lisible du client (ex. front)")
     parser.add_argument("--role", default="user", choices=[role.name.lower() for role in Role])

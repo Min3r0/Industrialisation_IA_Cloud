@@ -1,3 +1,4 @@
+"""Routes /v1/orders : collecte et relecture des commandes."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Path
@@ -36,6 +37,7 @@ def get_order(
     order_id: str = Path(examples=["CMD-000001"]),
     service: OrderService = Depends(get_order_service),
 ) -> OrderFeatures:
+    """Relit une commande collectée ; 404 si elle est inconnue."""
     order = service.get(order_id)
     if order is None:
         raise ApiError(404, "order_not_found", f"Commande inconnue : {order_id}")

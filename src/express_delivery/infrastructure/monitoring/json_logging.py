@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from express_delivery import SERVICE_NAME, __version__
-from express_delivery.config import Settings
+from express_delivery.config import ObservabilitySettings
 
 TraceContext = Callable[[], tuple[str | None, str | None]]
 
@@ -57,7 +57,7 @@ class JsonLogFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False, default=str)
 
 
-def configure_logging(settings: Settings, trace_context: TraceContext | None = None) -> None:
+def configure_logging(settings: ObservabilitySettings, trace_context: TraceContext | None = None) -> None:
     """Configure le journal racine : niveau, format (JSON ou texte) et sortie standard.
 
     Appelée par les composition roots (main.py, scripts) à la place de `logging.basicConfig`.

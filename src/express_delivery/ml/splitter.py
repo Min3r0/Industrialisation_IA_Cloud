@@ -12,6 +12,8 @@ from express_delivery.ml.feature_frame import select_features
 
 @dataclass(frozen=True)
 class DataSplit:
+    """Jeux d'entraînement et de test, variables et étiquette séparées."""
+
     X_train: pd.DataFrame
     X_test: pd.DataFrame
     y_train: pd.Series
@@ -29,9 +31,11 @@ class TrainTestSplitter:
 
     @property
     def params(self) -> dict[str, object]:
+        """Paramètres du découpage, enregistrés avec le run d'entraînement."""
         return {"test_size": self._test_size, "split_random_state": self._random_state}
 
     def split(self, data: pd.DataFrame) -> DataSplit:
+        """Découpage stratifié sur l'étiquette, reproductible grâce à la graine."""
         X = select_features(data)
         y = data[TARGET_COLUMN]
         X_train, X_test, y_train, y_test = train_test_split(

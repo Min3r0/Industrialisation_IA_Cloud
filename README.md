@@ -58,6 +58,20 @@ uvicorn express_delivery.main:app --reload  # http://localhost:8000/docs
 
 La racine `/` renvoie 404 (aucune route dans le contrat) : l'interface de test est `/docs`.
 
+Routes du contrat [`openapi.yml`](openapi.yml), toutes implémentées et vérifiées par `tests/test_openapi_contract.py` :
+
+| Route | Rôle |
+|---|---|
+| `GET /health`, `GET /health/ready` | Sondes de vivacité et de disponibilité (publiques) |
+| `POST /v1/orders`, `GET /v1/orders/{order_id}` | Collecte et relecture d'une commande |
+| `POST /v1/predictions` | Prédiction d'une commande (historisée) |
+| `POST /v1/predictions/batch` | Prédiction d'un lot de 1 à 1 000 commandes |
+| `GET /v1/predictions/{order_id}` | Relecture de la dernière prédiction d'une commande |
+| `GET /v1/model` | Model card du modèle en service |
+| `GET /metrics` | Métriques Prometheus, servies sur le port interne 9100 et non par l'API (ADR-0014) |
+
+Les modèles ne sont pas dans Git ([ADR-0020](docs/adr/ADR-0020-versions-modele-hors-git.md)) : `scripts/train.py` doit avoir publié la version `MODEL_VERSION` avant le lancement.
+
 ## Lancer avec Docker (ADR-0009)
 
 Prérequis : Docker Desktop (Windows / macOS) ou Docker Engine avec Compose v2, démarré. Il faut au moins un modèle publié dans `artifacts/models/` (voir [Entraînement](#entraînement-et-suivi-mlflow-adr-0007)) : l'image n'en contient pas, il est monté en lecture seule.
@@ -219,12 +233,13 @@ Reproduire la CI en local, configurer GitHub, dépannage : [`docs/ci.md`](docs/c
 ```text
 src/express_delivery/
 ├── domain/          # Objets métier purs (Order, PredictionResult, ModelMetadata, sécurité)
-├── abstractions/    # Ports (ABC) : OrderStore, OrderRepository, ModelRepository, ApiKeyStore, RateLimiter, ExperimentTracker
-├── infrastructure/  # Adaptateurs : sqlite, memory, mongo, env, filesystem, tracking (MLflow)
+├── abstractions/    # Ports (ABC) : OrderStore, PredictionStore, OrderRepository, ModelRepository, ApiKeyStore, RateLimiter, ExperimentTracker, observabilité
+├── infrastructure/  # Adaptateurs : sqlite, memory, mongo, env, filesystem, monitoring, tracking (MLflow)
 ├── ml/              # Données et entraînement, une classe par responsabilité
+├── composition/     # Assemblage de l'entraînement, partagé par train.py et retrain.py
 ├── services/        # Cas d'usage : OrderService, PredictionService, AuthService
 └── api/             # FastAPI : routers, schémas, sécurité, composition root (app.py)
-scripts/             # train.py, create_api_key.py, check_orders_source.py
+scripts/             # train.py, retrain.py, monitor_model.py, create_api_key.py, check_orders_source.py
 requirements/        # dépendances verrouillées (prod.lock, test.lock, lint.lock)
 tests/               # pytest (unitaires, contrat OpenAPI, intégration MLflow)
 docs/                # architecture.md, docker.md, ci.md et ADR
@@ -256,6 +271,7 @@ Détails et correspondance cellule du notebook → module : [`docs/architecture.
 | [0017](docs/adr/ADR-0017-monitoring-performance-ml-derive.md) | Monitoring : performance du ML (dérive PSI/KS) |
 | [0018](docs/adr/ADR-0018-estimation-des-couts.md) | Estimation des coûts de la mise en production (Proposé) |
 | [0019](docs/adr/ADR-0019-donnees-personnelles-architecture.md) | Données personnelles et prise en compte dans l'architecture (Proposé) |
+| [0020](docs/adr/ADR-0020-versions-modele-hors-git.md) | Versions du modèle hors du dépôt Git |
 
 ## Contribuer
 

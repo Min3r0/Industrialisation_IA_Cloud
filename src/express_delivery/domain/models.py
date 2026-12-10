@@ -8,11 +8,15 @@ from typing import Any, Mapping
 
 
 class OrderStatus(str, Enum):
+    """État d'une commande collectée."""
+
     PENDING = "pending"  # collectée, en attente de prédiction (asynchrone, séance 5)
 
 
 @dataclass(frozen=True)
 class Order:
+    """Commande collectée par l'API : identifiant et 12 variables du modèle."""
+
     order_id: str
     features: Mapping[str, Any]
     status: OrderStatus = OrderStatus.PENDING
@@ -21,6 +25,8 @@ class Order:
 
 @dataclass(frozen=True)
 class PredictionResult:
+    """Prédiction d'une commande, telle que renvoyée et historisée."""
+
     order_id: str
     express_eligible: bool
     decision: str

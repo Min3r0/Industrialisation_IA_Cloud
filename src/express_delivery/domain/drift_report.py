@@ -11,6 +11,8 @@ LEVEL_DRIFT = "drift"
 
 @dataclass(frozen=True)
 class FeatureDrift:
+    """Dérive d'une variable : PSI, KS (variables continues) et niveau (stable, à surveiller, dérive)."""
+
     feature: str
     psi: float
     ks: float | None  # None pour une variable discrète
@@ -19,6 +21,8 @@ class FeatureDrift:
 
 @dataclass(frozen=True)
 class DriftReport:
+    """Résultat d'une analyse de dérive sur la fenêtre récente (ADR-0017)."""
+
     model_version: str
     generated_at: datetime
     sample_size: int  # commandes exploitables dans la fenêtre
@@ -27,6 +31,7 @@ class DriftReport:
 
     @property
     def worst_level(self) -> str:
+        """Niveau le plus grave parmi les variables analysées."""
         levels = {item.level for item in self.features}
         for level in (LEVEL_DRIFT, LEVEL_WATCH):
             if level in levels:

@@ -16,30 +16,26 @@ import argparse
 import json
 import logging
 import sys
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
-import sklearn
 
 from express_delivery.abstractions.order_repository import OrderSourceError
-from express_delivery.config import MongoSettings, Settings
+from express_delivery.config import MongoSettings, ObservabilitySettings, TrainingSettings
+from express_delivery.composition.training import build_trainer, build_tracker, publish_model
 from express_delivery.domain.express_eligibility import ExpressEligibilityRule
-from express_delivery.domain.features import FEATURE_COLUMNS, TARGET_COLUMN
-from express_delivery.domain.models import ModelMetadata
 from express_delivery.domain.order_record import OrderPeriod
 from express_delivery.domain.order_translation import ErpOrderTranslator
 from express_delivery.infrastructure.filesystem.model_repository import FileModelRepository
 from express_delivery.ml.dataset import clean_orders_data, generate_orders_dataset, validate_dataset
 from express_delivery.ml.erp_dataset import ErpTrainingDataBuilder
-from express_delivery.ml.pipeline_factory import PipelineFactory
-from express_delivery.ml.training_setup import build_trainer, build_tracker
 from express_delivery.infrastructure.monitoring.json_logging import configure_logging
 
 logger = logging.getLogger("train")
 
 
-def load_synthetic_data(settings: Settings) -> pd.DataFrame:
+def load_synthetic_data(settings: TrainingSettings) -> pd.DataFrame:
     """Jeu synthétique du notebook (comportement historique)."""
     return generate_orders_dataset(random_state=settings.random_seed)
 
@@ -57,6 +53,7 @@ def load_erp_data(period: OrderPeriod) -> pd.DataFrame:
 
 
 def main() -> int:
+    """Point d'entrée : entraîne, puis publie une nouvelle version du modèle."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", default="1.0.0")
     parser.add_argument("--models-dir", type=Path, default=Path("artifacts/models"))
@@ -66,9 +63,10 @@ def main() -> int:
     parser.add_argument("--start", type=date.fromisoformat, help="--source erp : date de début incluse (AAAA-MM-JJ)")
     parser.add_argument("--end", type=date.fromisoformat, help="--source erp : date de fin exclue (AAAA-MM-JJ)")
     args = parser.parse_args()
-    configure_logging(Settings.from_env())
+    observability = ObservabilitySettings.from_env()
+    configure_logging(observability)
 
-    settings = Settings.from_env()
+    settings = TrainingSettings.from_env()
     repository = FileModelRepository(args.models_dir)
     if repository.exists(args.version):  # avant d'entraîner : pas de run MLflow orphelin
         logger.error("La version %s existe déjà : incrémentez --version (ADR-0002).", args.version)
@@ -90,19 +88,10 @@ def main() -> int:
     result = trainer.train(
         data,
         run_name=f"logistic-regression-{args.version}",
-        tags={"model_version": args.version, "environment": settings.environment, "data_source": args.source},
+        tags={"model_version": args.version, "environment": observability.environment, "data_source": args.source},
     )
 
-    repository.save(result.pipeline, ModelMetadata(
-        model_version=args.version,
-        model_type=PipelineFactory.MODEL_TYPE,
-        target=TARGET_COLUMN,
-        features=FEATURE_COLUMNS,
-        metrics=result.metrics,
-        trained_at=datetime.now(timezone.utc).isoformat(),
-        sklearn_version=sklearn.__version__,
-        mlflow_run_id=result.run_id,
-    ), result.reference_profile)
+    publish_model(repository, args.version, result)
     print(f"Modèle {args.version} publié dans {args.models_dir / args.version} (run MLflow : {result.run_id})")
     print(json.dumps(result.metrics, indent=2))
     return 0

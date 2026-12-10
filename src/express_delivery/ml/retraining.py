@@ -70,6 +70,7 @@ class RetrainingPipeline:
         publish: Publisher,
         version_exists: Callable[[str], bool],
         policy: RetrainingPolicy | None = None,
+        *,
         clock: Clock | None = None,
         tracer: Tracer | None = None,
     ) -> None:

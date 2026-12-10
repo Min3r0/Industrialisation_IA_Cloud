@@ -47,4 +47,11 @@ status: Accepté
 - Les tags `vX.Y.Z` servent de référence aux images déployées en Blue / Green.
 - Si `correction/` avait déjà été poussé, il reste dans l'historique : seul le retirer de l'index (`git rm -r --cached`) l'exclut des versions suivantes.
 
+## Constats d'application (audit du 10/12/2026)
+
+- **Branche par défaut GitHub = `develop`** : choix assumé, les pull requests de fonctionnalité ciblent `develop` sans qu'on ait à changer la base à chaque fois ; `main` ne reçoit que des `release/*` et `hotfix/*`.
+- **Fusions** : les PR #11 à #15 ont été fusionnées par merge commit au lieu du squash prévu au point 3 ; règle rappelée pour les PR suivantes (bouton *Squash and merge*, ou désactiver les autres modes dans *Settings → General → Pull Requests*).
+- **Nettoyage** : une branche `feature/*` ou `release/*` fusionnée est supprimée (option *Automatically delete head branches* de GitHub, et `git fetch --prune` en local). Les 7 branches fusionnées accumulées depuis octobre (`feature/*`, `release/1.1.0`, branche Dependabot) sont à supprimer depuis l'onglet *Branches* de GitHub (constat du 10/12/2026).
+- **Release** : `main` est resté à `v1.1.0` depuis le 29/10 ; MongoDB, l'entraînement ERP, le réentraînement, le monitoring et l'audit ne seront « en production » qu'après une `release/1.2.0`.
+
 Related: [ADR-0004](ADR-0004-strategie-deploiement-blue-green.md) · [ADR-0006](ADR-0006-securite-acces-donnee.md) · [Architecture](../architecture.md) · [Journal du 26/10](../journal/2026-10-26-github-gitflow.md)

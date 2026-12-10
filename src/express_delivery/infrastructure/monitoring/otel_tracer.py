@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 
 class OpenTelemetryTracer(Tracer):
+    """Traceur OpenTelemetry : export OTLP/HTTP vers Alloy puis Tempo (ADR-0015)."""
+
     def __init__(self, service_name: str, service_version: str, environment: str, exporter=None) -> None:
         """`exporter` : un exportateur de spans ; par défaut OTLP/HTTP vers OTEL_EXPORTER_OTLP_ENDPOINT."""
         # pylint: disable=import-outside-toplevel

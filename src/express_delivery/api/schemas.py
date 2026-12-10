@@ -40,11 +40,15 @@ class OrderFeatures(BaseModel):
 
 
 class OrderAccepted(BaseModel):
+    """Accusé de réception d'une commande collectée (202)."""
+
     order_id: str
     status: Literal["accepted"] = "accepted"
 
 
 class Prediction(BaseModel):
+    """Résultat d'une prédiction, aligné sur la cellule 34 du notebook."""
+
     order_id: str
     express_eligible: bool
     decision: Literal["oui", "non"]
@@ -54,19 +58,55 @@ class Prediction(BaseModel):
     latency_ms: float | None = None
 
 
+class BatchPredictionRequest(BaseModel):
+    """Lot de commandes à prédire (cellule 46 du notebook), 1 à 1 000 commandes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    orders: list[OrderFeatures] = Field(min_length=1, max_length=1000)
+
+
+class BatchPredictionResponse(BaseModel):
+    """Prédictions du lot, dans l'ordre des commandes reçues."""
+
+    predictions: list[Prediction]
+    count: int = Field(examples=[3])
+
+
+class ModelCard(BaseModel):
+    """Model card de la cellule 55 du notebook."""
+
+    project: str = Field(examples=["eligibilite-livraison-express"])
+    model_version: str = Field(examples=["1.0.0"])
+    model_type: str = Field(examples=["Logistic regression"])
+    task: str = Field(examples=["binary classification"])
+    target: str = Field(examples=["express_eligible"])
+    threshold: float = Field(examples=[0.5])
+    features: list[str]
+    metrics: dict[str, float]
+    trained_at: datetime | None = None
+    limitations: list[str] | None = None
+
+
 class HealthStatus(BaseModel):
+    """Réponse de la sonde de vivacité."""
+
     status: Literal["ok"] = "ok"
     service: str
     version: str
 
 
 class ReadinessStatus(BaseModel):
+    """Réponse de la sonde de disponibilité, avec le détail de chaque vérification."""
+
     status: Literal["ready", "not_ready"]
     checks: dict[str, str]
     version: str | None = None
 
 
 class Error(BaseModel):
+    """Format unique des erreurs de l'API."""
+
     error: str = Field(description="Code d'erreur stable, branchable côté client")
     message: str = Field(description="Message destiné à l'humain, non contractuel")
     details: list[str] | None = None

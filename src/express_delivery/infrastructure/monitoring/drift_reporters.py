@@ -12,6 +12,8 @@ MONITORING_EXPERIMENT = "livraison-express-monitoring"
 
 
 class LogDriftReporter(DriftReporter):
+    """Écrit le rapport dans le journal : WARNING dès qu'une variable est à surveiller."""
+
     def report(self, report: DriftReport) -> None:
         for item in report.features:
             level = logging.WARNING if item.level in (LEVEL_WATCH, LEVEL_DRIFT) else logging.INFO

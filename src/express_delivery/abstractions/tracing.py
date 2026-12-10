@@ -20,6 +20,8 @@ class SpanHandle(Protocol):
 
 
 class Tracer(ABC):
+    """Port de traçage distribué (OpenTelemetry ou traceur nul : ADR-0015)."""
+
     @abstractmethod
     def span(
         self, name: str, attributes: Mapping[str, AttributeValue] | None = None

@@ -6,6 +6,8 @@ from express_delivery.domain.models import Order
 
 
 class InMemoryOrderStore(OrderStore):
+    """Dictionnaire order_id → commande : rien n'est persisté."""
+
     def __init__(self) -> None:
         self._orders: dict[str, Order] = {}
 

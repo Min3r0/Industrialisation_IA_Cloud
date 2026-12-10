@@ -1,5 +1,4 @@
 """Profil de référence, calcul de dérive et surveillance (ADR-0017)."""
-from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -13,7 +12,7 @@ from express_delivery.domain.reference_profile import ReferenceProfile
 from express_delivery.infrastructure.memory.order_repository import InMemoryOrderRepository
 from express_delivery.ml.dataset import clean_orders_data, generate_orders_dataset
 from express_delivery.ml.drift import DriftCalculator, classify, population_stability_index
-from express_delivery.ml.drift_monitor import DriftMonitor
+from express_delivery.ml.drift_monitor import DriftMonitor, DriftPolicy
 from express_delivery.ml.profile_builder import ReferenceProfileBuilder
 from tests.test_retraining import TODAY, recent_records
 
@@ -84,7 +83,7 @@ class CollectingReporter(DriftReporter):
 def _monitor(repository, profile, reporter, min_orders=500):
     return DriftMonitor(
         repository, lambda _version: profile, ErpOrderTranslator(), [reporter],
-        window_days=30, min_orders=min_orders, today=lambda: TODAY,
+        policy=DriftPolicy(window_days=30, min_orders=min_orders), today=lambda: TODAY,
     )
 
 
@@ -99,7 +98,7 @@ def test_monitor_reports_to_every_destination(profile):
 def test_monitor_skips_when_too_few_orders(profile):
     reporter = CollectingReporter()
     assert _monitor(InMemoryOrderRepository(recent_records(50)), profile, reporter).run("v1") is None
-    assert reporter.reports == []
+    assert not reporter.reports
 
 
 def test_monitor_skips_without_reference_profile():
@@ -108,7 +107,7 @@ def test_monitor_skips_without_reference_profile():
         InMemoryOrderRepository(recent_records(600)), lambda _v: None, ErpOrderTranslator(), [reporter],
         today=lambda: TODAY,
     )
-    assert monitor.run("old-version") is None and reporter.reports == []
+    assert monitor.run("old-version") is None and not reporter.reports
 
 
 def test_monitor_rejects_invalid_settings(profile):
@@ -116,7 +115,7 @@ def test_monitor_rejects_invalid_settings(profile):
         _monitor(InMemoryOrderRepository([]), profile, CollectingReporter(), min_orders=0)
 
 
-def test_log_and_prometheus_reporters(profile, caplog):
+def test_log_and_prometheus_reporters(profile):
     pytest.importorskip("prometheus_client")
     from prometheus_client import generate_latest
 
@@ -128,7 +127,7 @@ def test_log_and_prometheus_reporters(profile, caplog):
     prometheus = PrometheusDriftReporter()
     report = DriftMonitor(
         InMemoryOrderRepository(recent_records(600)), lambda _v: profile, ErpOrderTranslator(),
-        [LogDriftReporter(), prometheus], window_days=30, today=lambda: TODAY,
+        [LogDriftReporter(), prometheus], policy=DriftPolicy(window_days=30), today=lambda: TODAY,
     ).run("v1")
     text = generate_latest(prometheus.registry).decode()
     for series in ("model_drift_psi", "model_drift_sample_size", "orders_rejected_ratio",

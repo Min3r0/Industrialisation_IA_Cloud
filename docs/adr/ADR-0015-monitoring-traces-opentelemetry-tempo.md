@@ -87,6 +87,7 @@ Implémenté et testé côté Python ; Tempo et Alloy **non lancés** (pas de Do
 - Spans manuels : `PredictionService.predict` (attributs `model.version`, `prediction.decision`) et `retraining.run` → `retraining.read_orders` → `retraining.publish` dans `RetrainingPipeline` (test d'ordre des spans).
 - Activation : `TRACING_ENABLED=true` ; échantillonnage par `OTEL_TRACES_SAMPLER_ARG` (1.0 en local, 0.1 en production). Configuration : `monitoring/alloy.alloy`, `monitoring/tempo.yml`.
 - Non testé de bout en bout : l'export réel vers Tempo.
+- Mise à jour du 10/12/2026 : les paquets OpenTelemetry sont désormais dans `prod.lock` et `test.lock` (ils en étaient absents : traces impossibles dans l'image, tests sautés en CI). Le span `PredictionService.predict` couvre aussi les lots (`batch.size`).
 
 ## Critères de réexamen
 

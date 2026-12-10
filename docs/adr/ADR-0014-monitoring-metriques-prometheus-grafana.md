@@ -126,7 +126,10 @@ Implémenté (optionnel, 0,5 point) et testé en Python ; **la pile Docker n'a p
 | Instrumentation des prédictions (`predictions_total`, `prediction_probability`, `model_info`) | `services/prediction_service.py`, `api/app.py` | tests |
 | `docker-compose.monitoring.yml`, `monitoring/prometheus.yml`, `alerts.yml`, tableau de bord Grafana | racine, `monitoring/` | syntaxe YAML/JSON seulement |
 
-Écarts avec la décision : les sondes `/health*` sont **exclues** des SLI (elles ne reflètent pas l'usage réel) ; l'image de production reste sans l'extra `monitoring` tant qu'un `requirements/monitoring.lock` avec empreintes n'est pas généré (sans lui, l'API démarre avec des objets nuls et le journalise) ; les *exemplars* ne sont pas implémentés.
+Écarts avec la décision : les sondes `/health*` sont **exclues** des SLI (elles ne reflètent pas l'usage réel) ; les *exemplars* ne sont pas implémentés.
+
+> [!NOTE] Mise à jour du 10/12/2026 (audit de cohérence)
+> Jusqu'à cette date, `prod.lock` et `test.lock` ne contenaient pas l'extra `monitoring` : l'image de production démarrait sans métriques, la CI sautait les tests du monitoring (`importorskip`) et pylint échouait (E0401). L'extra est maintenant verrouillé dans `prod.lock` et `test.lock` (pas de fichier `monitoring.lock` séparé : une seule liste de versions pour l'image) ; les tests du monitoring tournent en CI. `/metrics` reste servi sur le port interne 9100, pas par l'API : le test de contrat l'exclut explicitement.
 
 ## Critères de réexamen
 

@@ -193,9 +193,13 @@ L'empreinte est à mettre à jour régulièrement (correctifs de sécurité de D
 Les fichiers `.lock` se régénèrent avec [uv](https://docs.astral.sh/uv/) (`pip install uv`) :
 
 ```bash
-uv pip compile pyproject.toml -c requirements/constraints.txt \
+# Image de production : l'API et son observabilité (extra monitoring, ADR-0014 et ADR-0015)
+uv pip compile pyproject.toml --extra monitoring -c requirements/constraints.txt \
   --generate-hashes --python-version 3.13 --universal --no-header -o requirements/prod.lock
-uv pip compile pyproject.toml --extra dev -c requirements/constraints.txt \
+# Tests : mêmes versions que la production pour les paquets communs (-c des versions de prod.lock),
+# sinon pip remplace un paquet de l'image entre les deux installations du stage test
+grep -vE '^\s*(--hash|#)' requirements/prod.lock | sed 's/ \\$//' > /tmp/prod-pins.txt
+uv pip compile pyproject.toml --extra dev --extra monitoring -c requirements/constraints.txt -c /tmp/prod-pins.txt \
   --generate-hashes --python-version 3.13 --universal --no-header -o requirements/test.lock
 docker build --target test .        # vérifier que tout passe
 ```

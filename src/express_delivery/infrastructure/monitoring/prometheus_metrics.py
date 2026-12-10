@@ -18,6 +18,8 @@ PROBABILITY_BUCKETS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 
 
 class PrometheusMetricsRecorder(MetricsRecorder):
+    """Métriques Prometheus dans un registre dédié, exposé sur le port interne (ADR-0014)."""
+
     def __init__(self, app_version: str, registry=None) -> None:
         # pylint: disable-next=import-outside-toplevel
         from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram

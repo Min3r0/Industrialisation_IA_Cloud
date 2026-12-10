@@ -1,3 +1,4 @@
+"""Sondes /health (vivacité) et /health/ready (disponibilité), publiques pour l'orchestrateur."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
@@ -25,6 +26,7 @@ def get_health() -> HealthStatus:
     responses={503: {"model": ReadinessStatus, "description": "Le service n'est pas prêt"}},
 )
 def get_readiness(container: Container = Depends(get_container)) -> JSONResponse:
+    """Prêt si le modèle est chargé et que le stockage des commandes répond ; sinon 503."""
     model_ok = container.prediction_service is not None
     store_ok = container.order_store.is_reachable()
     status = ReadinessStatus(

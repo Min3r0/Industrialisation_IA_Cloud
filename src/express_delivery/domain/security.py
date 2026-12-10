@@ -21,6 +21,7 @@ class Role(IntEnum):
 
     @classmethod
     def parse(cls, value: str) -> "Role":
+        """Rôle à partir de son nom (casse ignorée) ; ValueError s'il est inconnu."""
         try:
             return cls[value.strip().upper()]
         except KeyError as error:
@@ -37,13 +38,16 @@ class ApiKey:
     expires_on: date
 
     def is_expired(self, today: date) -> bool:
+        """Vrai après la date d'expiration (rotation obligatoire, ADR-0006)."""
         return today > self.expires_on
 
     def grants(self, required: Role) -> bool:
+        """Vrai si le rôle de la clé atteint le rôle requis (hiérarchie guest < user < admin)."""
         return self.role >= required
 
 
 def hash_api_key(raw_key: str) -> str:
+    """Empreinte SHA-256 : seule forme sous laquelle une clé est stockée (ADR-0006)."""
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
 
