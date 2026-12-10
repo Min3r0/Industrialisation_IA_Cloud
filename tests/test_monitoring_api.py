@@ -38,7 +38,7 @@ def test_health_probes_are_not_counted(models_dir, tmp_path):
     with _client(models_dir, tmp_path, metrics) as client:
         client.get("/health")
         client.get("/health/ready")
-    assert metrics.requests == []
+    assert not metrics.requests
 
 
 def test_prediction_is_recorded_with_model_version(models_dir, tmp_path):
