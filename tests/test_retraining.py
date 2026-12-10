@@ -128,3 +128,41 @@ def test_gives_up_after_the_last_attempt_and_publishes_nothing():
 def test_policy_rejects_invalid_values(policy):
     with pytest.raises(ValueError):
         RetrainingPolicy(**policy)
+
+
+def test_retraining_emits_spans_in_order():
+    from express_delivery.abstractions.tracing import Tracer
+
+    class SpanRecorder(Tracer):
+        def __init__(self):
+            self.names = []
+            self.attributes = {}
+
+        def span(self, name, attributes=None):
+            from contextlib import contextmanager
+
+            @contextmanager
+            def manager():
+                self.names.append(name)
+                holder = self
+
+                class Handle:
+                    def set_attribute(self, key, value):
+                        holder.attributes[key] = value
+
+                yield Handle()
+
+            return manager()
+
+        def current_ids(self):
+            return None
+
+    tracer = SpanRecorder()
+    published = []
+    pipeline = RetrainingPipeline(
+        InMemoryOrderRepository(recent_records(600)), lambda records, version: published.append(version),
+        lambda version: False, RetrainingPolicy(min_recent_orders=500), Clock(today=lambda: TODAY), tracer=tracer,
+    )
+    assert pipeline.run("erp-test").status == STATUS_PUBLISHED
+    assert tracer.names == ["retraining.run", "retraining.read_orders", "retraining.publish"]
+    assert tracer.attributes["retraining.status"] == STATUS_PUBLISHED

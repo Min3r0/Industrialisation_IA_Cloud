@@ -26,6 +26,7 @@ def _identify(container: Container, request: Request, raw_key: str | None, requi
         return f"ip:{request.client.host if request.client else 'unknown'}"
     try:
         key = container.auth_service.authenticate(raw_key)
+        request.state.key_id = key.key_id  # lu par le journal d'accès (ADR-0016) : l'identifiant, jamais la clé
         container.auth_service.authorize(key, required)
     except AuthenticationError as error:
         raise ApiError(401, "unauthorized", str(error)) from error

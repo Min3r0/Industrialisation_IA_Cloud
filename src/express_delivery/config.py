@@ -13,6 +13,9 @@ from pathlib import Path
 
 PRODUCTION = "prod"
 _TRUE = {"1", "true", "yes", "on"}
+_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+_LOG_FORMATS = {"text", "json"}
+_MONITORED_ENVIRONMENTS = {"test", PRODUCTION}  # métriques et journaux JSON actifs par défaut (ADR-0014, ADR-0016)
 
 
 def _env_flag(name: str, default: bool) -> bool:
@@ -34,12 +37,25 @@ class Settings:
     random_seed: int = 42
     mlflow_tracking_uri: str = "sqlite:///mlflow.db"
     mlflow_experiment: str = "livraison-express"
+    # Observabilité : journaux (ADR-0016), métriques (ADR-0014), traces (ADR-0015)
+    log_level: str = "INFO"
+    log_format: str = "text"
+    metrics_enabled: bool = False
+    metrics_host: str = "127.0.0.1"  # le conteneur le passe à 0.0.0.0 ; le port n'est jamais publié
+    metrics_port: int = 9100
+    tracing_enabled: bool = False
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.prediction_threshold <= 1.0:
             raise ValueError("PREDICTION_THRESHOLD doit être compris entre 0 et 1.")
         if self.rate_limit_per_minute < 1:
             raise ValueError("RATE_LIMIT_PER_MINUTE doit être >= 1.")
+        if self.log_level not in _LOG_LEVELS:
+            raise ValueError(f"LOG_LEVEL doit valoir l'un de : {', '.join(sorted(_LOG_LEVELS))}.")
+        if self.log_format not in _LOG_FORMATS:
+            raise ValueError("LOG_FORMAT doit valoir text ou json.")
+        if not 1 <= self.metrics_port <= 65535:
+            raise ValueError("METRICS_PORT doit être compris entre 1 et 65535.")
         if self.environment == PRODUCTION and not self.auth_enabled:
             raise ValueError("AUTH_ENABLED est obligatoire en production (ADR-0006).")
 
@@ -60,6 +76,12 @@ class Settings:
             random_seed=int(os.getenv("RANDOM_SEED", "42")),
             mlflow_tracking_uri=os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"),
             mlflow_experiment=os.getenv("MLFLOW_EXPERIMENT_NAME", "livraison-express"),
+            log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
+            log_format=os.getenv("LOG_FORMAT", "json" if environment in _MONITORED_ENVIRONMENTS else "text").strip().lower(),
+            metrics_enabled=_env_flag("METRICS_ENABLED", default=environment in _MONITORED_ENVIRONMENTS),
+            metrics_host=os.getenv("METRICS_HOST", "127.0.0.1"),
+            metrics_port=int(os.getenv("METRICS_PORT", "9100")),
+            tracing_enabled=_env_flag("TRACING_ENABLED", default=False),
         )
 
 

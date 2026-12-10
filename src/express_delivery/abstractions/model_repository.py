@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from express_delivery.domain.models import ModelMetadata
+from express_delivery.domain.reference_profile import ReferenceProfile
 
 
 class ModelNotFoundError(Exception):
@@ -28,5 +29,17 @@ class ModelRepository(ABC):
         """Charge une version explicite du modèle. Lève ModelNotFoundError."""
 
     @abstractmethod
-    def save(self, estimator: Any, metadata: ModelMetadata) -> None:
-        """Publie une nouvelle version (immuable : refuse d'écraser une version existante)."""
+    def save(
+        self, estimator: Any, metadata: ModelMetadata, reference_profile: ReferenceProfile | None = None
+    ) -> None:
+        """Publie une nouvelle version (immuable : refuse d'écraser une version existante).
+
+        Le profil de référence (ADR-0017), s'il est fourni, est publié avec le modèle.
+        """
+
+    def load_reference_profile(self, version: str) -> ReferenceProfile | None:  # pylint: disable=unused-argument
+        """Profil de référence de la version, None s'il n'a jamais été publié (versions antérieures).
+
+        Lève ModelNotFoundError si le profil existe mais a été altéré.
+        """
+        return None

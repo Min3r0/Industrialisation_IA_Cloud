@@ -22,7 +22,16 @@ dependencies = [
 train = ["mlflow>=3.0", "skops>=0.10", "pymongo>=4.15"]
 # Lecture des commandes dans la base analytique MongoDB (ADR-0011)
 mongo = ["pymongo>=4.15"]
-dev = ["pytest>=8", "httpx>=0.27", "pyyaml>=6", "mlflow>=3.0", "skops>=0.10", "pymongo>=4.15", "mongomock>=4.3"]
+# Observabilité (ADR-0014 à ADR-0017) : métriques Prometheus et traces OpenTelemetry, activées par variables d'environnement
+monitoring = [
+    "prometheus-client>=0.20",
+    "opentelemetry-sdk>=1.25",
+    "opentelemetry-exporter-otlp-proto-http>=1.25",
+    "opentelemetry-instrumentation-fastapi>=0.46b0",
+]
+dev = ["pytest>=8", "httpx>=0.27", "pyyaml>=6", "mlflow>=3.0", "skops>=0.10", "pymongo>=4.15", "mongomock>=4.3",
+       "prometheus-client>=0.20", "opentelemetry-sdk>=1.25", "opentelemetry-exporter-otlp-proto-http>=1.25",
+       "opentelemetry-instrumentation-fastapi>=0.46b0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

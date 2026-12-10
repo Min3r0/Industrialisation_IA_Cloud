@@ -74,4 +74,7 @@ Les rôles sont hiérarchiques (`Role` est un `IntEnum`) ; la politique d'accès
 - Les clients doivent gérer l'expiration : une alerte (séance 7) devra prévenir 15 jours avant l'échéance d'une clé.
 - Les données de commandes ne sont pas cloisonnées par client (un `user` peut relire n'importe quel `order_id`) : acceptable tant que les clients sont internes ; sinon il faudra enregistrer le `key_id` propriétaire avec la commande.
 
+> [!note] Mise à jour séance 8 (10/12/2026)
+> L'[ADR-0019](ADR-0019-donnees-personnelles-architecture.md) (point 7) propose de combler cette limite : enregistrer le `key_id` propriétaire et répondre 404 aux autres clients. À implémenter.
+
 Related: [ADR-0005 — Entrées/sorties](ADR-0005-securite-entrees-sorties.md) · [ADR-0003 — Hébergement](ADR-0003-hebergement-plateforme-deploiement.md) · [ADR-0002 — Artefacts du modèle](ADR-0002-stockage-artefacts-modele.md) · [Architecture](../architecture.md)

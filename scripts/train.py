@@ -34,6 +34,7 @@ from express_delivery.ml.dataset import clean_orders_data, generate_orders_datas
 from express_delivery.ml.erp_dataset import ErpTrainingDataBuilder
 from express_delivery.ml.pipeline_factory import PipelineFactory
 from express_delivery.ml.training_setup import build_trainer, build_tracker
+from express_delivery.infrastructure.monitoring.json_logging import configure_logging
 
 logger = logging.getLogger("train")
 
@@ -65,7 +66,7 @@ def main() -> int:
     parser.add_argument("--start", type=date.fromisoformat, help="--source erp : date de début incluse (AAAA-MM-JJ)")
     parser.add_argument("--end", type=date.fromisoformat, help="--source erp : date de fin exclue (AAAA-MM-JJ)")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
+    configure_logging(Settings.from_env())
 
     settings = Settings.from_env()
     repository = FileModelRepository(args.models_dir)
@@ -101,7 +102,7 @@ def main() -> int:
         trained_at=datetime.now(timezone.utc).isoformat(),
         sklearn_version=sklearn.__version__,
         mlflow_run_id=result.run_id,
-    ))
+    ), result.reference_profile)
     print(f"Modèle {args.version} publié dans {args.models_dir / args.version} (run MLflow : {result.run_id})")
     print(json.dumps(result.metrics, indent=2))
     return 0
