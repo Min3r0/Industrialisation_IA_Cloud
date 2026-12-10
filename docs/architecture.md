@@ -56,20 +56,22 @@ flowchart LR
 
 ```text
 src/express_delivery/
-├── config.py                  # Settings lus depuis l'environnement (dev/test/prod), garde-fous prod
+├── config.py                  # Settings (API), TrainingSettings, ObservabilitySettings, MongoSettings : une classe par consommateur
 ├── domain/                    # Objets métier purs : Order, PredictionResult, ModelMetadata, FEATURE_COLUMNS
 │   ├── security.py            #   Role, ApiKey, empreinte SHA-256      → ADR-0006
 │   ├── order_record.py        #   OrderRecord (commande ERP), OrderPeriod [début, fin[ → ADR-0011
 │   ├── order_validation.py    #   OrderRecordValidator : contrat de données des commandes ERP → ADR-0011
 │   ├── order_translation.py   #   ErpOrderTranslator : modalités et échelle ERP → domaine → ADR-0012
-│   └── express_eligibility.py #   ExpressEligibilityRule, EligibilityCriteria : étiquette express_eligible → ADR-0012
-├── abstractions/              # Ports (ABC) : OrderStore, OrderRepository, ModelRepository, ApiKeyStore, RateLimiter, ExperimentTracker
+│   ├── express_eligibility.py #   ExpressEligibilityRule, EligibilityCriteria : étiquette express_eligible → ADR-0012
+│   └── model_card.py          #   ModelCard (cellule 55, GET /v1/model)
+├── abstractions/              # Ports (ABC) : OrderStore, PredictionStore, OrderRepository, ModelRepository, ApiKeyStore, RateLimiter, ExperimentTracker, MetricsRecorder, Tracer, DriftReporter
 ├── infrastructure/            # Adaptateurs concrets
-│   ├── sqlite/                #   SqliteOrderStore        → ADR-0001
-│   ├── memory/                #   InMemoryOrderStore, InMemoryOrderRepository (tests), SlidingWindowRateLimiter → ADR-0005
+│   ├── sqlite/                #   SqliteDatabase (connexions, schéma), SqliteOrderStore, SqlitePredictionStore → ADR-0001
+│   ├── memory/                #   InMemoryOrderStore, InMemoryPredictionStore, InMemoryOrderRepository (tests), SlidingWindowRateLimiter → ADR-0005
 │   ├── mongo/                 #   MongoOrderRepository, OrderDocumentMapper, open_mongo_order_repository → ADR-0011
 │   ├── env/                   #   EnvApiKeyStore (API_KEYS, Key Vault en prod) → ADR-0006
 │   ├── filesystem/            #   FileModelRepository     → ADR-0002
+│   ├── monitoring/            #   Prometheus, OpenTelemetry, journaux JSON, rapports de dérive → ADR-0014 à 0017
 │   └── tracking/              #   MlflowExperimentTracker, NullExperimentTracker → ADR-0007
 ├── ml/                        # Données et entraînement (cellules 8 à 29 du notebook) → ADR-0007
 │   ├── dataset.py             #   génération, contrôle qualité, nettoyage
@@ -78,12 +80,15 @@ src/express_delivery/
 │   ├── splitter.py            #   TrainTestSplitter : X/y puis train/test stratifié
 │   ├── evaluator.py           #   ModelEvaluator : 5 métriques
 │   └── trainer.py             #   ModelTrainer : orchestre les précédents + ExperimentTracker
-├── services/                  # Cas d'usage : OrderService, PredictionService (cellule 34), AuthService
+├── composition/               # Composition root partagée de l'entraînement (build_tracker, build_trainer, publish_model)
+├── services/                  # Cas d'usage : OrderService, PredictionService (cellules 34 et 46, historique), AuthService
 └── api/                       # FastAPI : schémas, erreurs, security (require_role), routes, composition root
 scripts/train.py               # Composition root de l'entraînement : trace dans MLflow et publie une version
 scripts/create_api_key.py      # Génère une clé d'API et son entrée API_KEYS (empreinte)
 scripts/check_orders_source.py # Vérifie la connexion MongoDB et résume les commandes lues (ADR-0011)
-tests/                         # 174 tests (+2 d'intégration MongoDB) : contrat OpenAPI, sécurité, ML, MLflow, OrderRepository, règle d'éligibilité
+scripts/retrain.py             # Réentraînement planifié sur l'ERP (ADR-0013)
+scripts/monitor_model.py       # Surveillance de la dérive (ADR-0017)
+tests/                         # 212 tests (+2 d'intégration MongoDB) : contrat OpenAPI complet, sécurité, ML, MLflow, OrderRepository, dérive
 ```
 
 ## Correspondance notebook → application
@@ -103,9 +108,10 @@ tests/                         # 174 tests (+2 d'intégration MongoDB) : contrat
 | 40 | Tests fonctionnels de prédiction | `tests/test_prediction_service.py`, `tests/test_api.py` |
 | 42-44 | Sauvegarde / rechargement joblib | `infrastructure/filesystem/model_repository.py` |
 | — | Collecte des commandes | `services/order_service.py` + `POST/GET /v1/orders` |
-| 46, 51 | Batch | Séance 5 |
+| 46, 51 | Batch | `PredictionService.predict_many` + `POST /v1/predictions/batch` (un seul appel au modèle) |
+| — | Historique des prédictions | `PredictionStore` (`SqlitePredictionStore`) + `GET /v1/predictions/{order_id}` |
 | 48 | Flux temps réel | Séance 5-6 |
-| 55 | Model card | Séance 3 (`GET /v1/model`) |
+| 55 | Model card | `domain/model_card.py` + `GET /v1/model` |
 | 12, 31, 54 | Graphiques exploratoires | Non repris (expérimentation, YAGNI) |
 
 ## Principes SOLID appliqués
@@ -114,13 +120,14 @@ tests/                         # 174 tests (+2 d'intégration MongoDB) : contrat
 - **O — Ouvert/fermé** : ajouter PostgreSQL, MLflow ou S3 = ajouter une classe dans `infrastructure/`, sans modifier services ni routes.
 - **L — Substitution de Liskov** : la même suite `tests/test_order_store.py` tourne sur `InMemoryOrderStore` et `SqliteOrderStore` ; `tests/test_order_repository.py` sur `InMemoryOrderRepository` et `MongoOrderRepository`.
 - **I — Ségrégation des interfaces** : deux ports courts et séparés (commandes / modèle) plutôt qu'un « repository » fourre-tout.
-- **D — Inversion des dépendances** : services et API dépendent des ABC ; seul `api/app.py` (composition root) instancie les classes concrètes.
+- **D — Inversion des dépendances** : services et API dépendent des ABC ; seuls les composition roots (`api/app.py`, `main.py`, `composition/`, `scripts/`) instancient les classes concrètes ; `ml/` et `services/` n'importent jamais `infrastructure/` (corrigé le 10/12 : `ml/training_setup.py` est devenu `composition/training.py`).
 - **Sécurité (séance 2)** : la politique d'accès (`Role.USER` sur `/v1/*`, sondes publiques) est déclarée une seule fois dans `create_app` ; les routes ne savent rien de l'authentification (S) ; changer de source de clés ou de limiteur = nouvelle implémentation d'un port (O, D).
 - **Entraînement (26/10, ADR-0007)** : une classe par étape (`PipelineFactory`, `TrainTestSplitter`, `ModelEvaluator`) orchestrées par `ModelTrainer`, qui reçoit tout au constructeur (D) ; le suivi passe par le port `ExperimentTracker` : MLflow en vrai, `NullExperimentTracker` ou une doublure en test (L, O).
 - **Source de données (29/10, ADR-0011)** : port de **lecture** `OrderRepository` (`get`, `get_all`) séparé de `OrderStore` (I) ; `MongoOrderRepository` interroge, `OrderDocumentMapper` convertit, `OrderRecordValidator` contrôle, `open_mongo_order_repository` gère la connexion (S) ; le dépôt reçoit la collection ouverte (D) ; les erreurs du pilote deviennent `OrderSourceError` pour ne pas exposer pymongo aux appelants.
 - **Données d'entraînement ERP (17/11, ADR-0012)** : `ErpOrderTranslator` (traduction), `ExpressEligibilityRule` (étiquette) et `ErpTrainingDataBuilder` (assemblage) ont chacun une seule raison de changer (S) ; les seuils métier sont dans `EligibilityCriteria`, remplaçables sans toucher la règle (O) ; `ModelTrainer`, l'API et `openapi.yml` ne changent pas ; `scripts/train.py` reste le seul endroit qui choisit la source (D).
-- **Orchestration (20/11, ADR-0013)** : `RetrainingPipeline` ne connaît ni MongoDB ni scikit-learn : source, publication, vérification d'existence et horloge sont injectées (D) ; une seule raison de changer par étape (S) ; `training_setup.py` partage la construction de l'entraîneur avec `train.py` (DRY).
-- **DRY** : la liste des variables n'existe qu'une fois (`domain/features.py`) et la conversion commande → DataFrame aussi (`ml/feature_frame.py`) ; **YAGNI** : pas de batch, model card ni Model Registry avant leur séance.
+- **Orchestration (20/11, ADR-0013)** : `RetrainingPipeline` ne connaît ni MongoDB ni scikit-learn : source, publication, vérification d'existence et horloge sont injectées (D) ; une seule raison de changer par étape (S) ; `composition/training.py` partage la construction de l'entraîneur et la publication du modèle entre `train.py` et `retrain.py` (DRY).
+- **Audit du 10/12 (clean code)** : `Settings` (18 champs) découpé en `Settings`, `TrainingSettings` et `ObservabilitySettings` : chaque composant ne reçoit que sa configuration (S, I) ; `DriftPolicy` regroupe fenêtre et minimum de la surveillance comme `RetrainingPolicy` (S) ; paramètres optionnels des constructeurs nommés obligatoirement (`*`) ; `SqliteDatabase` partagé par les deux stockages SQLite (DRY) ; docstrings complètes, pylint 10/10.
+- **DRY** : la liste des variables n'existe qu'une fois (`domain/features.py`) et la conversion commande → DataFrame aussi (`ml/feature_frame.py`) ; **YAGNI** : pas de Model Registry tant qu'une seule machine sert le modèle (ADR-0002, ADR-0020).
 
 ## Éléments à industrialiser (tableau de la cellule 63)
 

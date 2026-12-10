@@ -57,6 +57,10 @@ Après l'entraînement sur les données ERP (17/11/2026, [ADR-0012](adr/ADR-0012
 
 Après l'orchestrateur de réentraînement (20/11/2026, [ADR-0013](adr/ADR-0013-orchestration-reentrainement.md)) : pytest 174 tests OK + 2 ignorés. Le stage `test` du `Dockerfile` copie désormais `scripts/` (les tests importent les composition roots).
 
+CI rouge du 20/11 au 10/12/2026 ([ADR-0014](adr/ADR-0014-monitoring-metriques-prometheus-grafana.md), audit du 10/12) : `COPY scripts` échouait car `.dockerignore` (liste blanche) n'autorisait pas `scripts/`, et pylint signalait 8 erreurs E0401 parce que les verrous ne contenaient pas l'extra `monitoring`. Corrigé : `!scripts/` dans `.dockerignore`, extra `monitoring` dans `prod.lock` et `test.lock` (versions communes alignées, voir [guide Docker](docker.md#mettre-à-jour-les-dépendances)). Résultat : pytest 212 tests OK + 2 ignorés, pylint `src scripts` 10/10 (seuil relevé à 9,5), pylint `tests` sans erreur ni alerte.
+
+**Leçon** : vérifier une correction de CI avec le vrai contexte de build (`docker build --target test .`) et un environnement installé depuis les seuls `.lock`, pas avec l'environnement de développement.
+
 ## Seuil pylint
 
 Dans `pyproject.toml` :

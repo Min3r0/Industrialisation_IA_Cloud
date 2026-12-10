@@ -15,6 +15,11 @@ status: Accepté
 > [!NOTE] Mise à jour séance 2 (09/10/2026)
 > Valable pour l'environnement **dev**. L'hébergement Azure avec déploiement Blue/Green ([ADR-0003](ADR-0003-hebergement-plateforme-deploiement.md), [ADR-0004](ADR-0004-strategie-deploiement-blue-green.md)) impose PostgreSQL en test/prod : une ADR remplacera celle-ci pour ces environnements.
 
+> [!NOTE] Mise à jour du 10/12/2026 (audit de cohérence)
+> - La **lecture** des commandes pour l'entraînement et la surveillance passe par la base analytique MongoDB ([ADR-0011](ADR-0011-source-donnees-postgresql-mongodb.md)) ; cette ADR ne couvre que les commandes **collectées par l'API**.
+> - La même base SQLite contient désormais l'historique des prédictions (table `predictions`, `SqlitePredictionStore`, `GET /v1/predictions/{order_id}`), derrière son propre port `PredictionStore`.
+> - L'ADR PostgreSQL annoncée ci-dessus **n'est pas encore écrite** : elle reste à faire avant tout déploiement multi-instances ; en attendant, la décision vaut pour le dev uniquement.
+
 ## Contexte
 
 L'endpoint `POST /v1/orders` du contrat [openapi.yml](../../openapi.yml) doit **persister** chaque commande reçue (via un `OrderStore`) puis répondre immédiatement `202` ; `GET /v1/orders/{order_id}` doit pouvoir la relire. La sonde `/health/ready` doit vérifier que ce stockage est joignable.
