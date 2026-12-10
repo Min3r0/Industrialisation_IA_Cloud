@@ -12,6 +12,7 @@ status: Accepté
 **Date :** 06/10/2026
 **Séance :** 1
 **Complétée par :** [ADR-0007 — Suivi MLflow](ADR-0007-suivi-experiences-mlflow.md) (26/10/2026) : chaque entraînement est tracé dans MLflow, le `run_id` est écrit dans le manifeste ; le modèle servi reste chargé depuis ce dépôt local.
+**Remplacée en partie par :** [ADR-0020 — Versions du modèle hors du dépôt Git](ADR-0020-versions-modele-hors-git.md) (10/12/2026) : le format `artifacts/models/<X.Y.Z>/` est conservé, mais les versions ne sont plus commitées.
 
 ## Contexte
 

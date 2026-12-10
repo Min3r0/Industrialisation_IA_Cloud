@@ -12,6 +12,9 @@ data/
 mlruns/
 mlflow.db
 
+# Versions du modèle : produites par scripts/train.py, jamais commitées (ADR-0020)
+artifacts/models/
+
 # Secrets locaux (ADR-0006) : jamais dans Git
 .env
 .env.*
@@ -28,6 +31,10 @@ INDEX.md
 
 # Fichiers en attente de suppression manuelle
 _to_delete/
+
+# Simulateur ERP du TP4 (fourni par le cours) et son archive : hors dépôt
+tp4/
+tp4-bdd.zip
 
 # Modèle de configuration Docker, versionné (ADR-0009)
 !.env.example
